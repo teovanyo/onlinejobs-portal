@@ -453,6 +453,8 @@ def upsert_contact(conn, c):
     if row:
         if suppressed:
             fields["status"] = "suppressed"
+        elif c.get("status") and row["status"] in ("new", "no_email", "unverified"):
+            fields["status"] = c["status"]
         elif email and row["status"] == "no_email":
             fields["status"] = "new"
         sets = ", ".join(f"{k}=?" for k in fields)
