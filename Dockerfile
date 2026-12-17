@@ -7,7 +7,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends curl ca-certificates xz-utils gzip \
+    && apt-get install -y --no-install-recommends curl ca-certificates xz-utils gzip wget \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt ./
