@@ -1,4 +1,4 @@
-# OnlineJobs.ph Intelligence — Stealth Agents
+# OnlineJobs.ph Intelligence - Stealth Agents
 
 Portal at https://onlinejobs.stealthagents.us hosted on Coolify (Coolify3).
 
