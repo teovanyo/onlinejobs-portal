@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unsubscribe — Stealth Agents</title>
+<style>
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:#f4f7fb;color:#132238;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:20px}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:32px;max-width:520px;text-align:center;box-shadow:0 10px 30px rgba(15,23,42,.06)}
+h1{font-size:21px;margin:0 0 10px;color:#0b2545}
+p{color:#5c6b7f;line-height:1.6;margin:0 0 14px}
+.ok{color:#0f8a5f;font-weight:700}.err{color:#c53030;font-weight:700}
+a{color:#0057A8}
+</style>
+</head>
+<body>
+<div class="card">
+{% if ok %}
+  <h1>You're unsubscribed</h1>
+  <p class="ok">{{ message }}</p>
+  <p>{% if email %}<strong>{{ email }}</strong> has been added to our suppression list.{% endif %}</p>
+{% else %}
+  <h1>Unsubscribe</h1>
+  <p class="err">{{ message }}</p>
+{% endif %}
+<p style="margin-top:20px"><a href="https://stealthagents.com">stealthagents.com</a></p>
+</div>
+</body>
+</html>

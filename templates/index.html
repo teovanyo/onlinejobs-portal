@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OnlineJobs.ph Intelligence — Stealth Agents</title>
+<style>
+:root{--navy:#0b2545;--blue:#0057A8;--blue2:#0a6ccf;--bg:#f4f7fb;--card:#fff;--ink:#132238;--muted:#5c6b7f;--line:#e2e8f0;--green:#0f8a5f;--amber:#b7791f;--red:#c53030}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
+header{background:linear-gradient(135deg,#071a33,#0b2545 55%,#12457c);color:#fff;padding:0 0 0}
+.wrap{max-width:1400px;margin:0 auto;padding:0 20px}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:16px 0;gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:36px;height:36px;border-radius:9px;background:var(--blue2);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;letter-spacing:-1px}
+.brand h1{font-size:17px;margin:0;font-weight:700;letter-spacing:.2px}
+.brand small{display:block;color:#9fc4ee;font-weight:500;font-size:11px;letter-spacing:.6px;text-transform:uppercase;margin-top:2px}
+.top-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.top-actions a.btn-ghost{color:#dbeeff;border:1px solid rgba(255,255,255,.25);padding:7px 12px;border-radius:8px;font-size:12px}
+.top-actions a.btn-primary{background:var(--blue2);color:#fff;padding:8px 14px;border-radius:8px;font-weight:600;font-size:12px}
+.tabs{display:flex;gap:6px;padding-bottom:0;margin-top:4px}
+.tabs button{background:transparent;border:0;color:#b9d4f2;padding:10px 14px;font-size:13px;font-weight:600;cursor:pointer;border-bottom:3px solid transparent}
+.tabs button.active{color:#fff;border-bottom-color:#4ea1ff}
+main{padding:22px 0 60px}
+.tab{display:none}.tab.active{display:block}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:0 1px 2px rgba(15,23,42,.03)}
+.card .label{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);font-weight:700}
+.card .value{font-size:26px;font-weight:800;margin-top:4px;color:var(--navy);letter-spacing:-.5px}
+.card .sub{font-size:11px;color:var(--muted);margin-top:3px}
+.grid2{display:grid;grid-template-columns:1.15fr .85fr;gap:18px}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:0 1px 2px rgba(15,23,42,.03)}
+.panel h3{margin:0 0 12px;font-size:14px;letter-spacing:.2px}
+.bar-row{display:grid;grid-template-columns:minmax(120px,210px) 1fr 48px;align-items:center;gap:10px;margin:7px 0;font-size:12px}
+.bar{height:8px;border-radius:99px;background:#e8eef6;overflow:hidden}
+.bar span{display:block;height:100%;background:linear-gradient(90deg,var(--blue),#4ea1ff);border-radius:99px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+input,select,button{font-family:inherit}
+.input,select{border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;font-size:13px;background:#fff;color:var(--ink)}
+.input:focus,select:focus{outline:2px solid #bfdbfe;border-color:#60a5fa}
+.input.search{min-width:260px;flex:1}
+.btn{border:1px solid transparent;border-radius:8px;padding:8px 13px;font-size:13px;font-weight:600;cursor:pointer;background:var(--blue);color:#fff}
+.btn:hover{background:#00458a}.btn.secondary{background:#fff;color:var(--ink);border-color:#cbd5e1}.btn.secondary:hover{background:#f8fafc}
+.btn.small{padding:5px 9px;font-size:12px}
+.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:12px;background:#fff}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{position:sticky;top:0;background:#f8fafc;text-align:left;padding:9px 10px;font-size:11px;letter-spacing:.4px;text-transform:uppercase;color:#526176;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid #eef2f7;vertical-align:top}
+tr:hover td{background:#fbfdff}
+.title-cell{font-weight:650;color:var(--navy);line-height:1.3}
+.title-cell a{color:var(--navy)}.title-cell a:hover{color:var(--blue)}
+.meta{color:var(--muted);font-size:11.5px;margin-top:2px;line-height:1.35}
+.badge{display:inline-block;border-radius:99px;padding:2px 8px;font-size:10.5px;font-weight:700;letter-spacing:.2px;background:#eef4fb;color:#1e4e8c;margin:1px 2px 1px 0}
+.badge.green{background:#e6f6ee;color:#0b6b48}.badge.amber{background:#fdf3df;color:#8a5a0f}.badge.red{background:#fdecec;color:#a12626}.badge.gray{background:#eef1f5;color:#516074}.badge.blue{background:#e8f1fd;color:#0a58aa}
+.muted{color:var(--muted)}
+.pager{display:flex;align-items:center;gap:10px;justify-content:center;margin-top:14px;font-size:12.5px;color:var(--muted)}
+.hint{color:var(--muted);font-size:12px;margin:6px 0 14px}
+.modal-bg{position:fixed;inset:0;background:rgba(5,15,30,.55);display:none;align-items:flex-start;justify-content:center;z-index:100;padding:40px 16px;overflow:auto}
+.modal-bg.open{display:flex}
+.modal{background:#fff;border-radius:14px;max-width:900px;width:100%;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.modal h2{margin:0 0 6px;font-size:19px}
+.modal pre{white-space:pre-wrap;word-break:break-word;font-family:inherit;font-size:13px;line-height:1.55;background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:14px;max-height:460px;overflow:auto}
+.close{float:right;background:#eef2f7;border:0;border-radius:8px;padding:5px 9px;cursor:pointer;font-weight:700}
+.footer{margin-top:26px;color:var(--muted);font-size:11.5px;line-height:1.6;text-align:center}
+.kv{display:flex;gap:18px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:6px 0 12px}
+.login-box{max-width:420px;margin:30px auto;background:#fff;border:1px solid var(--line);border-radius:14px;padding:24px;text-align:center}
+.hidden{display:none!important}
+.contact-status-sent{color:var(--green);font-weight:700}.contact-status-new{color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo">SA</div>
+        <div>
+          <h1>OnlineJobs.ph Intelligence</h1>
+          <small>Stealth Agents · Lead &amp; Job Research Portal</small>
+        </div>
+      </div>
+      <div class="top-actions">
+        <a class="btn-ghost" href="https://stealthagents.com" target="_blank" rel="noopener">stealthagents.com</a>
+        <a class="btn-primary" href="https://stealthagents.com/contact-us" target="_blank" rel="noopener">Book a call</a>
+      </div>
+    </div>
+    <nav class="tabs">
+      <button data-tab="dashboard" class="active">Dashboard</button>
+      <button data-tab="jobs">Jobs</button>
+      <button data-tab="companies">Companies</button>
+      <button data-tab="outreach">Outreach</button>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+
+  <section id="tab-dashboard" class="tab active">
+    <div class="cards" id="dashCards"></div>
+    <div class="grid2">
+      <div class="panel">
+        <h3>Active jobs by category</h3>
+        <div id="catBars"></div>
+      </div>
+      <div class="panel">
+        <h3>Top hiring employers</h3>
+        <div id="topCompanies" class="meta" style="font-size:12.5px"></div>
+      </div>
+    </div>
+    <div class="grid2" style="margin-top:18px">
+      <div class="panel">
+        <h3>Employment types (active)</h3>
+        <div id="typeBars"></div>
+      </div>
+      <div class="panel">
+        <h3>What this portal contains</h3>
+        <p class="hint" style="font-size:12.5px;line-height:1.6;margin:0">
+          Every job post collected from OnlineJobs.ph — active and historical — with salary parsed into an estimated
+          USD monthly range, role category, employer history, application counts, and direct links to the original post.
+          Use the Jobs tab to search and filter; use Companies to see repeat hirers; use the Outreach tab to view
+          Stealth Agents contact enrichment and email status.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-jobs" class="tab">
+    <div class="toolbar">
+      <input class="input search" id="fq" placeholder="Search title, company, description…">
+      <select id="fstatus"><option value="">All statuses</option></select>
+      <select id="fcategory"><option value="">All categories</option></select>
+      <select id="ftype"><option value="">All types</option></select>
+      <input class="input" id="fmin" type="number" placeholder="Min $/mo" style="width:105px" min="0">
+      <input class="input" id="fmax" type="number" placeholder="Max $/mo" style="width:105px" min="0">
+      <select id="fsort">
+        <option value="newest">Newest activity</option>
+        <option value="date_added">Newest posted</option>
+        <option value="salary_high">Highest salary</option>
+        <option value="salary_low">Lower salary</option>
+        <option value="fit">Best Stealth fit</option>
+        <option value="applications">Most applications</option>
+      </select>
+      <button class="btn" id="fsearch">Search</button>
+      <button class="btn secondary" id="freset">Reset</button>
+      <button class="btn secondary" id="fexport">Export CSV</button>
+    </div>
+    <div class="hint" id="jobsCount">Loading…</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>Updated</th><th>Job</th><th>Company / Contact</th><th>Salary</th><th>Type / Hrs</th><th>Status</th><th>Fit</th>
+        </tr></thead>
+        <tbody id="jobsBody"><tr><td colspan="7" class="muted" style="padding:20px">Loading…</td></tr></tbody>
+      </table>
+    </div>
+    <div class="pager">
+      <button class="btn secondary small" id="prevPage">← Prev</button>
+      <span id="pageInfo"></span>
+      <button class="btn secondary small" id="nextPage">Next →</button>
+    </div>
+  </section>
+
+  <section id="tab-companies" class="tab">
+    <div class="toolbar">
+      <input class="input search" id="cq" placeholder="Search company, employer or contact…">
+      <button class="btn" id="csearch">Search</button>
+      <label class="meta" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="chigh"> Only ≥$1,500/mo jobs</label>
+    </div>
+    <div class="hint" id="companiesCount">Loading…</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Company / Employer</th><th>Contact</th><th>Jobs</th><th>Active</th><th>High-budget</th><th>Max $/mo</th><th>Latest</th><th>Fit</th></tr></thead>
+        <tbody id="companiesBody"></tbody>
+      </table>
+    </div>
+    <div class="pager">
+      <button class="btn secondary small" id="cprev">← Prev</button>
+      <span id="cpageInfo"></span>
+      <button class="btn secondary small" id="cnext">Next →</button>
+    </div>
+  </section>
+
+  <section id="tab-outreach" class="tab">
+    <div id="loginBox" class="login-box">
+      <h3 style="margin-top:0">Admin login</h3>
+      <p class="hint">Outreach contacts and email status are restricted.</p>
+      <input class="input" id="adminPw" type="password" placeholder="Admin password" style="width:100%;margin-bottom:10px">
+      <button class="btn" id="loginBtn" style="width:100%">Sign in</button>
+      <div class="hint" id="loginMsg" style="color:var(--red)"></div>
+    </div>
+    <div id="outreachPane" class="hidden">
+      <div class="cards" id="outreachCards"></div>
+      <div class="toolbar">
+        <input class="input search" id="oq" placeholder="Search company, contact or email…">
+        <select id="ostatus"><option value="">All statuses</option><option>new</option><option>sent</option><option>unsubscribed</option><option>suppressed</option><option>bounced</option><option>skipped</option></select>
+        <button class="btn" id="osearch">Filter</button>
+        <button class="btn secondary" id="ologout">Sign out</button>
+      </div>
+      <div class="hint" id="outreachCount"></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Company</th><th>Contact</th><th>Email</th><th>Max $/mo</th><th>Status</th><th>Sent</th><th>Jobs</th></tr></thead>
+          <tbody id="outreachBody"></tbody>
+        </table>
+      </div>
+      <div class="pager">
+        <button class="btn secondary small" id="oprev">← Prev</button>
+        <span id="opageInfo"></span>
+        <button class="btn secondary small" id="onext">Next →</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="footer">
+    Data source: OnlineJobs.ph public jobs API. Stealth Agents · 923 Haddonfield Road, Suite 300, Cherry Hill, NJ 08002 · (888) 693-1045 · support@stealthagents.com<br>
+    Outreach emails include a one-click unsubscribe link. Only public job-posting data is shown; contact emails are restricted to admins.
+  </div>
+</main>
+
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <button class="close" onclick="closeModal()">✕</button>
+    <div id="modalContent"></div>
+  </div>
+</div>
+
+<script>
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function fmtNum(n){if(n==null)return '—';return Number(n).toLocaleString();}
+function fmtUsd(n){if(n==null)return '';return '$'+Number(n).toLocaleString();}
+function fmtDate(s){if(!s)return '—';const d=new Date(s);if(isNaN(d))return s;return d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});}
+function fmtDateTime(s){if(!s)return '—';const d=new Date(s);if(isNaN(d))return s;return d.toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});}
+function statusBadge(s){const c=s==='Active'?'green':(s==='Closed'?'gray':'blue');return '<span class="badge '+c+'">'+esc(s||'?')+'</span>';}
+
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');
+  document.getElementById('tab-'+b.dataset.tab).classList.add('active');
+  if(b.dataset.tab==='dashboard') loadStats();
+  if(b.dataset.tab==='jobs' && !jobsLoaded) loadJobs(1);
+  if(b.dataset.tab==='companies' && !companiesLoaded) loadCompanies(1);
+  if(b.dataset.tab==='outreach') checkAdmin();
+}));
+
+let state={page:1,pages:1,jobs:[],meta:{}};
+let jobsLoaded=false, companiesLoaded=false;
+let cstate={page:1,pages:1};
+let ostate={page:1,pages:1};
+
+async function getJSON(url,opts){const r=await fetch(url,opts);const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||r.statusText);return d;}
+
+async function loadStats(){
+  try{
+    const s=await getJSON('/api/stats');
+    document.getElementById('dashCards').innerHTML=`
+      <div class="card"><div class="label">Total jobs</div><div class="value">${fmtNum(s.total_jobs)}</div><div class="sub">${fmtNum(s.active_jobs)} active · ${fmtNum(s.statuses.reduce((a,x)=>a,0))} tracked</div></div>
+      <div class="card"><div class="label">Posted / updated 24h</div><div class="value">${fmtNum(s.new_24h)}</div><div class="sub">${fmtNum(s.new_24h_active)} active</div></div>
+      <div class="card"><div class="label">Unique employers</div><div class="value">${fmtNum(s.employers)}</div><div class="sub">${fmtNum(s.top_companies.length)} shown below</div></div>
+      <div class="card"><div class="label">$1,500+/mo jobs</div><div class="value">${fmtNum(s.high_budget_jobs)}</div><div class="sub">${fmtNum(s.high_budget_active)} active · ${fmtNum(s.high_budget_employers_active)} employers</div></div>
+      <div class="card"><div class="label">Latest job update</div><div class="value" style="font-size:15px;margin-top:10px">${esc(fmtDateTime(s.last_updated))}</div><div class="sub">OnlineJobs.ph data</div></div>
+    `;
+    const maxCat=Math.max(1,...s.categories.map(x=>x.c));
+    document.getElementById('catBars').innerHTML=s.categories.map(x=>`<div class="bar-row"><div>${esc(x.category)}</div><div class="bar"><span style="width:${Math.round(100*x.c/maxCat)}%"></span></div><div style="text-align:right">${fmtNum(x.c)}</div></div>`).join('');
+    const maxType=Math.max(1,...s.types.map(x=>x.c));
+    document.getElementById('typeBars').innerHTML=s.types.map(x=>`<div class="bar-row"><div>${esc(x.employment_type||'Unknown')}</div><div class="bar"><span style="width:${Math.round(100*x.c/maxType)}%"></span></div><div style="text-align:right">${fmtNum(x.c)}</div></div>`).join('');
+    document.getElementById('topCompanies').innerHTML=s.top_companies.map((c,i)=>`<div style="display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid #eef2f7"><div>${i+1}. <a href="#" onclick="filterByEmployer(${c.employer_id});return false;">${esc(c.business_name||c.employer_name||'Unknown')}</a><div class="meta">${esc(c.employer_name||'')}</div></div><div style="text-align:right;white-space:nowrap"><b>${fmtNum(c.jobs)}</b> jobs<div class="meta">${c.high_budget_jobs?fmtNum(c.high_budget_jobs)+' ≥$1.5k':''}</div></div></div>`).join('');
+  }catch(e){console.error(e);}
+}
+
+function filterByEmployer(id){
+  document.querySelector('.tabs button[data-tab="jobs"]').click();
+  filters.employer_id=id;
+  document.getElementById('fq').value='';
+  loadJobs(1);
+}
+
+let filters={};
+async function loadMeta(){
+  state.meta=await getJSON('/api/meta');
+  const fs=document.getElementById('fstatus'); state.meta.statuses.forEach(s=>fs.insertAdjacentHTML('beforeend',`<option value="${esc(s)}">${esc(s)}</option>`));
+  const fc=document.getElementById('fcategory'); state.meta.categories.forEach(s=>fc.insertAdjacentHTML('beforeend',`<option value="${esc(s)}">${esc(s)}</option>`));
+  const ft=document.getElementById('ftype'); state.meta.types.forEach(s=>ft.insertAdjacentHTML('beforeend',`<option value="${esc(s)}">${esc(s)}</option>`));
+}
+
+function jobParams(extra){
+  const p=new URLSearchParams();
+  const f=Object.assign({
+    q:document.getElementById('fq').value.trim(),
+    status:document.getElementById('fstatus').value,
+    category:document.getElementById('fcategory').value,
+    type:document.getElementById('ftype').value,
+    min_usd:document.getElementById('fmin').value,
+    max_usd:document.getElementById('fmax').value,
+    sort:document.getElementById('fsort').value
+  }, filters, extra||{});
+  for(const [k,v] of Object.entries(f)) if(v!==''&&v!=null) p.set(k,v);
+  return p;
+}
+
+async function loadJobs(page){
+  jobsLoaded=true;
+  state.page=page||state.page;
+  const p=jobParams({page:state.page,per_page:25});
+  try{
+    const d=await getJSON('/api/jobs?'+p.toString());
+    state.total=d.total; state.pages=d.pages; state.page=d.page;
+    document.getElementById('jobsCount').textContent=`${fmtNum(d.total)} jobs · page ${d.page} of ${fmtNum(Math.max(1,d.pages))}`;
+    document.getElementById('pageInfo').textContent=`Page ${d.page} / ${fmtNum(Math.max(1,d.pages))}`;
+    const body=document.getElementById('jobsBody');
+    if(!d.items.length){body.innerHTML='<tr><td colspan="7" class="muted" style="padding:20px">No jobs match these filters.</td></tr>';return;}
+    body.innerHTML=d.items.map(j=>{
+      const company=j.business_name||j.contact_name||j.employer_name||'—';
+      const pay=j.salary?`${esc(j.salary)}`:'—';
+      const parsed=(j.monthly_usd_low||j.monthly_usd_high)?`<div class="meta">≈ ${fmtUsd(j.monthly_usd_low)}–${fmtUsd(j.monthly_usd_high)}/mo</div>`:'';
+      return `<tr>
+        <td style="white-space:nowrap"><div>${esc(fmtDate(j.last_updated||j.date_added))}</div><div class="meta">${esc(fmtDateTime(j.last_updated).split(', ')[1]||'')}</div></td>
+        <td style="min-width:250px"><div class="title-cell"><a href="#" onclick="openJob(${j.job_id});return false;">${esc(j.title)}</a></div><div class="meta"><span class="badge">${esc(j.category||'Other')}</span>${j.high_budget?'<span class="badge green">$1.5k+</span>':''} <a href="${esc(j.url)}" target="_blank" rel="noopener">OnlineJobs.ph ↗</a></div></td>
+        <td><div>${esc(company)}</div><div class="meta">${esc(j.employer_name||'')}${j.contact_name&&j.contact_name!==company?' · contact: '+esc(j.contact_name):''}</div><div class="meta">${j.total_job_posts?'Employer posts: '+esc(j.total_job_posts):''}${j.member_since?' · since '+esc(j.member_since):''}</div></td>
+        <td style="white-space:nowrap">${pay}${parsed}</td>
+        <td style="white-space:nowrap">${esc(j.employment_type||'—')}<div class="meta">${j.hours_per_week!=null?esc(j.hours_per_week)+' hrs/wk':''}</div></td>
+        <td>${statusBadge(j.job_status)}</td>
+        <td><b>${esc(j.fit_score)}</b><div class="meta">${fmtNum(j.applications)} apps</div></td>
+      </tr>`;
+    }).join('');
+  }catch(e){document.getElementById('jobsBody').innerHTML=`<tr><td colspan="7" class="muted">Error: ${esc(e.message)}</td></tr>`;}
+}
+
+async function openJob(id){
+  document.getElementById('modalBg').classList.add('open');
+  document.getElementById('modalContent').innerHTML='<p class="muted">Loading…</p>';
+  try{
+    const j=await getJSON('/api/job/'+id);
+    const company=j.business_name||j.contact_name||'';
+    document.getElementById('modalContent').innerHTML=`
+      <h2>${esc(j.title)}</h2>
+      <div class="kv">
+        <span><b>${esc(company||j.employer_name||'Unknown company')}</b></span>
+        <span>Employer: ${esc(j.employer_name||'—')}</span>
+        ${j.contact_name?'<span>Contact on post: '+esc(j.contact_name)+'</span>':''}
+        <span>${statusBadge(j.job_status)}</span>
+      </div>
+      <div class="kv">
+        <span>Salary: <b>${esc(j.salary||'n/a')}</b>${(j.monthly_usd_low||j.monthly_usd_high)?` (≈ ${fmtUsd(j.monthly_usd_low)}–${fmtUsd(j.monthly_usd_high)}/mo)`:''}</span>
+        <span>${esc(j.employment_type||'')} · ${j.hours_per_week!=null?j.hours_per_week+' hrs/wk':''}</span>
+        <span>Posted ${esc(j.date_added)} · Updated ${esc(fmtDateTime(j.last_updated))}</span>
+      </div>
+      <div class="kv">
+        <span>Category: ${esc(j.category)}</span><span>Fit score: ${esc(j.fit_score)}</span>
+        <span>Applications: ${fmtNum(j.application_count)}</span><span>Views: ${fmtNum(j.hits)}</span>
+        ${j.total_job_posts?'<span>Employer posts: '+esc(j.total_job_posts)+'</span>':''}
+        ${j.member_since?'<span>Member since: '+esc(j.member_since)+'</span>':''}
+      </div>
+      ${j.skills?'<div class="meta" style="margin-bottom:10px">Skills: '+esc(j.skills)+'</div>':''}
+      <div style="margin-bottom:10px"><a class="btn small" href="${esc(j.url)}" target="_blank" rel="noopener">Open on OnlineJobs.ph ↗</a></div>
+      <h3 style="font-size:13px;margin:14px 0 6px">Job description</h3>
+      <pre>${esc(j.description||'')}</pre>
+    `;
+  }catch(e){document.getElementById('modalContent').innerHTML='<p>Could not load job: '+esc(e.message)+'</p>';}
+}
+function closeModal(){document.getElementById('modalBg').classList.remove('open');}
+document.getElementById('modalBg').addEventListener('click',e=>{if(e.target.id==='modalBg')closeModal();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+
+document.getElementById('fsearch').addEventListener('click',()=>{filters={};loadJobs(1);});
+document.getElementById('freset').addEventListener('click',()=>{
+  ['fq','fstatus','fcategory','ftype','fmin','fmax'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('fsort').value='newest';filters={};loadJobs(1);
+});
+document.getElementById('fq').addEventListener('keydown',e=>{if(e.key==='Enter'){filters={};loadJobs(1);}});
+document.getElementById('fexport').addEventListener('click',()=>{window.location='/api/export.csv?'+jobParams().toString();});
+document.getElementById('prevPage').addEventListener('click',()=>{if(state.page>1)loadJobs(state.page-1);});
+document.getElementById('nextPage').addEventListener('click',()=>{if(state.page<state.pages)loadJobs(state.page+1);});
+
+async function loadCompanies(page){
+  companiesLoaded=true; cstate.page=page||1;
+  const p=new URLSearchParams({page:cstate.page,per_page:25});
+  const q=document.getElementById('cq').value.trim(); if(q)p.set('q',q);
+  if(document.getElementById('chigh').checked)p.set('high','1');
+  try{
+    const d=await getJSON('/api/companies?'+p.toString());
+    cstate.pages=d.pages; cstate.page=d.page;
+    document.getElementById('companiesCount').textContent=`${fmtNum(d.total)} employers · page ${d.page} of ${fmtNum(Math.max(1,d.pages))}`;
+    document.getElementById('cpageInfo').textContent=`Page ${d.page} / ${fmtNum(Math.max(1,d.pages))}`;
+    document.getElementById('companiesBody').innerHTML=d.items.map(c=>`<tr>
+      <td><div class="title-cell"><a href="#" onclick="filterByEmployer(${c.employer_id});return false;">${esc(c.business_name||c.employer_name||'Unknown')}</a></div><div class="meta">${esc(c.employer_name||'')}${c.member_since?' · since '+esc(c.member_since):''}</div></td>
+      <td>${esc(c.contact_name||'—')}</td><td><b>${fmtNum(c.jobs)}</b></td><td>${fmtNum(c.active_jobs)}</td>
+      <td>${c.high_budget_jobs?`<span class="badge green">${fmtNum(c.high_budget_jobs)}</span>`:'0'}</td>
+      <td>${c.max_monthly_usd?fmtUsd(c.max_monthly_usd):'—'}</td><td>${esc(fmtDate(c.last_updated))}</td><td>${esc(c.fit_score)}</td>
+    </tr>`).join('');
+  }catch(e){document.getElementById('companiesBody').innerHTML=`<tr><td colspan="8">Error: ${esc(e.message)}</td></tr>`;}
+}
+document.getElementById('csearch').addEventListener('click',()=>loadCompanies(1));
+document.getElementById('cq').addEventListener('keydown',e=>{if(e.key==='Enter')loadCompanies(1);});
+document.getElementById('chigh').addEventListener('change',()=>loadCompanies(1));
+document.getElementById('cprev').addEventListener('click',()=>{if(cstate.page>1)loadCompanies(cstate.page-1);});
+document.getElementById('cnext').addEventListener('click',()=>{if(cstate.page<cstate.pages)loadCompanies(cstate.page+1);});
+
+async function checkAdmin(){
+  try{
+    const c=await getJSON('/api/admin/check');
+    if(c.authenticated){document.getElementById('loginBox').classList.add('hidden');document.getElementById('outreachPane').classList.remove('hidden');loadOutreach(1);}
+    else{document.getElementById('loginBox').classList.remove('hidden');document.getElementById('outreachPane').classList.add('hidden');}
+  }catch(e){}
+}
+document.getElementById('loginBtn').addEventListener('click',async()=>{
+  try{
+    await getJSON('/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:document.getElementById('adminPw').value})});
+    document.getElementById('loginMsg').textContent='';checkAdmin();
+  }catch(e){document.getElementById('loginMsg').textContent='Invalid password';}
+});
+document.getElementById('adminPw').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('loginBtn').click();});
+document.getElementById('ologout').addEventListener('click',async()=>{await fetch('/api/admin/logout',{method:'POST'});checkAdmin();});
+
+async function loadOutreach(page){
+  ostate.page=page||1;
+  try{
+    const s=await getJSON('/api/outreach/stats');
+    document.getElementById('outreachCards').innerHTML=`
+      <div class="card"><div class="label">Contacts</div><div class="value">${fmtNum(s.contacts)}</div></div>
+      <div class="card"><div class="label">Emails found</div><div class="value">${fmtNum(s.with_email)}</div><div class="sub">${fmtNum(s.verified)} verified</div></div>
+      <div class="card"><div class="label">Emails sent</div><div class="value">${fmtNum(s.sent)}</div></div>
+      <div class="card"><div class="label">Unsubscribed</div><div class="value">${fmtNum(s.suppressed)}</div></div>
+      <div class="card"><div class="label">Queued / new</div><div class="value">${fmtNum(s.new)}</div></div>`;
+    const p=new URLSearchParams({page:ostate.page,per_page:50});
+    const q=document.getElementById('oq').value.trim();if(q)p.set('q',q);
+    const st=document.getElementById('ostatus').value;if(st)p.set('status',st);
+    const d=await getJSON('/api/outreach/contacts?'+p.toString());
+    ostate.pages=d.pages;ostate.page=d.page;
+    document.getElementById('outreachCount').textContent=`${fmtNum(d.total)} contacts · page ${d.page} of ${fmtNum(Math.max(1,d.pages))}`;
+    document.getElementById('opageInfo').textContent=`Page ${d.page} / ${fmtNum(Math.max(1,d.pages))}`;
+    document.getElementById('outreachBody').innerHTML=d.items.map(c=>{
+      let jobs=[];try{jobs=JSON.parse(c.job_titles||'[]');}catch(e){}
+      return `<tr>
+        <td><div class="title-cell">${esc(c.company||'—')}</div><div class="meta">${esc(c.domain||'')}</div></td>
+        <td>${esc(c.contact_person||'—')}<div class="meta">${esc(c.contact_title||'')}</div></td>
+        <td>${esc(c.email||'—')}${c.email_verified?' <span class="badge green">verified</span>':''}</td>
+        <td>${c.max_monthly_usd?fmtUsd(c.max_monthly_usd):'—'}</td>
+        <td><span class="badge ${c.status==='sent'?'green':(c.status==='unsubscribed'||c.status==='suppressed'?'red':'blue')}">${esc(c.status)}</span></td>
+        <td>${esc(c.sent_at?fmtDateTime(c.sent_at):'—')}</td>
+        <td class="meta">${esc(jobs.slice(0,2).join(' · '))}${jobs.length>2?' +'+(jobs.length-2):''}</td>
+      </tr>`;
+    }).join('')||'<tr><td colspan="7" class="muted" style="padding:20px">No contacts yet.</td></tr>';
+  }catch(e){console.error(e);}
+}
+document.getElementById('osearch').addEventListener('click',()=>loadOutreach(1));
+document.getElementById('oq').addEventListener('keydown',e=>{if(e.key==='Enter')loadOutreach(1);});
+document.getElementById('oprev').addEventListener('click',()=>{if(ostate.page>1)loadOutreach(ostate.page-1);});
+document.getElementById('onext').addEventListener('click',()=>{if(ostate.page<ostate.pages)loadOutreach(ostate.page+1);});
+
+loadStats();loadMeta();loadJobs(1);
+</script>
+</body>
+</html>
