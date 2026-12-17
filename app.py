@@ -451,14 +451,12 @@ def upsert_contact(conn, c):
         "notes": c.get("notes") or "",
     }
     if row:
-        sets = ", ".join(f"{k}=?" for k in fields)
-        vals = list(fields.values())
-        if suppressed and row["status"] not in ("unsubscribed", "sent"):
-            fields["status"] = "suppressed"
         if suppressed:
             fields["status"] = "suppressed"
-            sets = ", ".join(f"{k}=?" for k in fields)
-            vals = list(fields.values())
+        elif email and row["status"] == "no_email":
+            fields["status"] = "new"
+        sets = ", ".join(f"{k}=?" for k in fields)
+        vals = list(fields.values())
         conn.execute(f"UPDATE contacts SET {sets}, updated_at=? WHERE contact_key=?", vals + [now, key])
         cid = row["id"]
         token = row["unsubscribe_token"]
