@@ -500,7 +500,20 @@ def outreach_contacts():
         w = ("WHERE " + " AND ".join(where)) if where else ""
         total = conn.execute(f"SELECT COUNT(*) FROM contacts {w}", params).fetchone()[0]
         rows = conn.execute(f"SELECT * FROM contacts {w} ORDER BY updated_at DESC LIMIT ? OFFSET ?", params + [per_page, (page - 1) * per_page]).fetchall()
-        return jsonify({"total": total, "page": page, "per_page": per_page, "pages": (total + per_page - 1) // per_page, "items": [dict(r) for r in rows]})
+        items = []
+        for r in rows:
+            d = dict(r)
+            notes = {}
+            try:
+                notes = json.loads(d.get("notes") or "{}")
+            except Exception:
+                pass
+            d["job_url"] = notes.get("url") or ""
+            d["role"] = notes.get("role") or notes.get("best_title") or ""
+            d["location"] = notes.get("location") or ""
+            d["source"] = notes.get("source") or ("OnlineJobs.ph" if str(d.get("contact_key") or "").startswith("emp:") else "")
+            items.append(d)
+        return jsonify({"total": total, "page": page, "per_page": per_page, "pages": (total + per_page - 1) // per_page, "items": items})
     if not admin_ok():
         return jsonify({"error": "unauthorized"}), 401
     data = request.get_json(silent=True) or {}

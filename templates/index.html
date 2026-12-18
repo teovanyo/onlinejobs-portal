@@ -530,9 +530,10 @@ async function loadOutreach(page){
         <td>${c.max_monthly_usd?fmtUsd(c.max_monthly_usd):'-'}</td>
         <td><span class="badge ${c.status==='sent'?'green':(c.status==='unsubscribed'||c.status==='suppressed'?'red':'blue')}">${esc(c.status)}</span></td>
         <td>${esc(c.sent_at?fmtDateTime(c.sent_at):'-')}</td>
+        <td>${c.job_url?`<a href="${esc(c.job_url)}" target="_blank" rel="noopener">view post</a>`:'<span class="muted">-</span>'}</td>
         <td class="meta">${esc(jobs.slice(0,2).join(' · '))}${jobs.length>2?' +'+(jobs.length-2):''}</td>
       </tr>`;
-    }).join('')||'<tr><td colspan="7" class="muted" style="padding:20px">No contacts yet.</td></tr>';
+    }).join('')||'<tr><td colspan="8" class="muted" style="padding:20px">No contacts yet.</td></tr>';
   }catch(e){console.error(e);}
 }
 document.getElementById('osearch').addEventListener('click',()=>loadOutreach(1));
