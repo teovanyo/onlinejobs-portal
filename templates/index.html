@@ -91,6 +91,7 @@ tr:hover td{background:#fbfdff}
       <button data-tab="companies">Companies</button>
       <button data-tab="indeed">Indeed</button>
       <button data-tab="linkedin">LinkedIn</button>
+      <button data-tab="modules">Modules</button>
       <button data-tab="outreach">Outreach</button>
     </nav>
   </div>
@@ -217,6 +218,33 @@ tr:hover td{background:#fbfdff}
     <div class="pager"><button class="btn secondary small" id="mod-linkedin-prev">Prev</button><span id="mod-linkedin-pageInfo"></span><button class="btn secondary small" id="mod-linkedin-next">Next</button></div>
   </section>
 
+  <section id="tab-modules" class="tab">
+    <div class="toolbar" id="moduleButtons">
+      <button class="btn secondary" data-mod="indeed">Indeed</button>
+      <button class="btn secondary" data-mod="linkedin">LinkedIn</button>
+      <button class="btn secondary" data-mod="freelance">Freelancer</button>
+      <button class="btn secondary" data-mod="facebook">Facebook</button>
+      <button class="btn secondary" data-mod="reddit">Reddit</button>
+      <button class="btn secondary" data-mod="xthreads">X and Threads</button>
+      <button class="btn secondary" data-mod="reviews">Reviews</button>
+      <button class="btn secondary" data-mod="careers">Careers</button>
+    </div>
+    <div class="cards" id="gmod-cards"></div>
+    <div class="panel" style="margin-bottom:14px"><h3 style="margin:0 0 8px;font-size:14px" id="gmod-title">Select a module</h3><div id="gmod-roles"></div></div>
+    <div class="toolbar">
+      <input class="input search" id="gmod-q" placeholder="Search company, contact, role, domain...">
+      <select id="gmod-status"><option value="">All statuses</option><option>new</option><option>sent</option><option>no_email</option><option>unverified</option><option>skipped</option><option>unsubscribed</option></select>
+      <button class="btn" id="gmod-search">Search</button>
+      <button class="btn secondary" id="gmod-reset">Reset</button>
+    </div>
+    <div class="hint" id="gmod-count">Choose a module above</div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Company / Contact</th><th>Role</th><th>Location</th><th>Status</th><th>Email</th><th>Listing</th></tr></thead>
+      <tbody id="gmod-body"><tr><td colspan="6" class="muted" style="padding:20px">Choose a module above.</td></tr></tbody>
+    </table></div>
+    <div class="pager"><button class="btn secondary small" id="gmod-prev">Prev</button><span id="gmod-pageInfo"></span><button class="btn secondary small" id="gmod-next">Next</button></div>
+  </section>
+
   <section id="tab-outreach" class="tab">
     <div id="loginBox" class="login-box">
       <h3 style="margin-top:0">Admin login</h3>
@@ -285,6 +313,7 @@ document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',
   if(b.dataset.tab==='jobs' && !jobsLoaded) loadJobs(1);
   if(b.dataset.tab==='companies' && !companiesLoaded) loadCompanies(1);
   if(b.dataset.tab==='indeed' || b.dataset.tab==='linkedin') loadModule(b.dataset.tab);
+  if(b.dataset.tab==='modules') loadAnyModule(gmodName||'indeed');
   if(b.dataset.tab==='outreach') checkAdmin();
 }));
 
@@ -511,6 +540,59 @@ function renderModule(name){
   document.getElementById('mod-'+name+'-prev').addEventListener('click',()=>{if(modState[name].page>1){modState[name].page--;renderModule(name);}});
   document.getElementById('mod-'+name+'-next').addEventListener('click',()=>{const per=25;const q=(document.getElementById('mod-'+name+'-q').value||'').trim().toLowerCase();const status=document.getElementById('mod-'+name+'-status').value;const list=(modState[name].data?modState[name].data.contacts:[]).filter(c=>{if(status&&c.status!==status)return false;if(q&&![c.company,c.contact_person,c.role,c.domain,c.email,c.location].join(' ').toLowerCase().includes(q))return false;return true;});const pages=Math.max(1,Math.ceil(list.length/per));if(modState[name].page<pages){modState[name].page++;renderModule(name);}});
 });
+
+let gmodName=null, gmodData=null, gmodPage=1, gmodPer=25;
+async function loadAnyModule(name){
+  gmodName=name; gmodPage=1;
+  document.querySelectorAll('#moduleButtons button').forEach(b=>b.classList.toggle('primary', b.dataset.mod===name));
+  document.getElementById('gmod-title').textContent=({indeed:'Indeed',linkedin:'LinkedIn',freelance:'Freelancer (Upwork, Freelancer.com, PeoplePerHour, Guru)',facebook:'Facebook hiring posts',reddit:'Reddit hiring posts',xthreads:'X and Threads',reviews:'Competitor reviews',careers:'Company career pages'})[name]||name;
+  try{
+    const d=await getJSON('/api/module/'+name); gmodData=d;
+    const s=d.stats;
+    document.getElementById('gmod-cards').innerHTML=`
+      <div class="card"><div class="label">Total leads</div><div class="value">${fmtNum(s.total)}</div><div class="sub">${fmtNum(s.verified_emails)} verified emails</div></div>
+      <div class="card"><div class="label">Emails sent</div><div class="value">${fmtNum(s.sent)}</div><div class="sub">${fmtNum(s.sent_today)} sent today</div></div>
+      <div class="card"><div class="label">New queue</div><div class="value">${fmtNum(s.new)}</div><div class="sub">${fmtNum(s.no_email)} no email</div></div>
+      <div class="card"><div class="label">No email</div><div class="value">${fmtNum(s.no_email)}</div><div class="sub">${fmtNum(s.unverified)} unverified</div></div>
+      <div class="card"><div class="label">Unsubscribed</div><div class="value">${fmtNum(s.unsubscribed)}</div><div class="sub">${fmtNum(s.skipped)} skipped</div></div>`;
+    const max=Math.max(1,...(s.roles||[]).map(x=>x.count));
+    document.getElementById('gmod-roles').innerHTML=(s.roles||[]).map(x=>`<div class="bar-row"><div>${esc(x.role)}</div><div class="bar"><span style="width:${Math.round(100*x.count/max)}%"></span></div><div style="text-align:right">${fmtNum(x.count)}</div></div>`).join('')||'<p class="muted">No roles yet.</p>';
+    renderAnyModule();
+  }catch(e){document.getElementById('gmod-body').innerHTML=`<tr><td colspan="6" class="muted" style="padding:20px">Error: ${esc(e.message)}</td></tr>`;}
+}
+function renderAnyModule(){
+  if(!gmodData)return;
+  const q=(document.getElementById('gmod-q').value||'').trim().toLowerCase();
+  const status=document.getElementById('gmod-status').value;
+  const list=(gmodData.contacts||[]).filter(c=>{
+    if(status&&c.status!==status)return false;
+    if(q&&![c.company,c.contact_person,c.role,c.domain,c.email,c.location].join(' ').toLowerCase().includes(q))return false;
+    return true;
+  });
+  const pages=Math.max(1,Math.ceil(list.length/gmodPer)); if(gmodPage>pages)gmodPage=pages;
+  const slice=list.slice((gmodPage-1)*gmodPer,gmodPage*gmodPer);
+  document.getElementById('gmod-count').textContent=`${fmtNum(list.length)} leads - page ${gmodPage} of ${fmtNum(pages)}`;
+  document.getElementById('gmod-pageInfo').textContent=`Page ${gmodPage} / ${fmtNum(pages)}`;
+  document.getElementById('gmod-body').innerHTML=slice.map(c=>{
+    const email=c.email?`${esc(c.email)}${c.email_verified?' <span class="badge green">verified</span>':''}`:(c.email_locked?'<span class="muted">sign in to Outreach to view</span>':'<span class="muted">-</span>');
+    const cls=c.status==='sent'?'green':(c.status==='new'?'blue':(c.status==='no_email'?'gray':(c.status==='unsubscribed'?'red':'amber')));
+    return `<tr>
+      <td><div class="title-cell">${esc(c.company||'Unknown')}</div><div class="meta">${esc(c.contact_person||'')}${c.domain?' - '+esc(c.domain):''}</div></td>
+      <td>${esc(c.role||c.contact_title||'-')}<div class="meta">${esc(c.category||c.kind||'')}</div></td>
+      <td>${esc(c.location||'-')}</td>
+      <td><span class="badge ${cls}">${esc(c.status||'?')}</span><div class="meta">${esc(c.sent_at?fmtDateTime(c.sent_at):'')}</div></td>
+      <td>${email}</td>
+      <td>${c.url?`<a href="${esc(c.url)}" target="_blank" rel="noopener">view listing</a>`:'-'}</td>
+    </tr>`;
+  }).join('')||'<tr><td colspan="6" class="muted" style="padding:20px">No leads for this module yet.</td></tr>';
+}
+document.querySelectorAll('#moduleButtons button').forEach(b=>b.addEventListener('click',()=>loadAnyModule(b.dataset.mod)));
+document.getElementById('gmod-search').addEventListener('click',()=>{gmodPage=1;renderAnyModule();});
+document.getElementById('gmod-q').addEventListener('keydown',e=>{if(e.key==='Enter'){gmodPage=1;renderAnyModule();}});
+document.getElementById('gmod-status').addEventListener('change',()=>{gmodPage=1;renderAnyModule();});
+document.getElementById('gmod-reset').addEventListener('click',()=>{document.getElementById('gmod-q').value='';document.getElementById('gmod-status').value='';gmodPage=1;renderAnyModule();});
+document.getElementById('gmod-prev').addEventListener('click',()=>{if(gmodPage>1){gmodPage--;renderAnyModule();}});
+document.getElementById('gmod-next').addEventListener('click',()=>{const q=(document.getElementById('gmod-q').value||'').trim().toLowerCase();const status=document.getElementById('gmod-status').value;const list=(gmodData?gmodData.contacts:[]).filter(c=>{if(status&&c.status!==status)return false;if(q&&![c.company,c.contact_person,c.role,c.domain,c.email,c.location].join(' ').toLowerCase().includes(q))return false;return true;});const pages=Math.max(1,Math.ceil(list.length/gmodPer));if(gmodPage<pages){gmodPage++;renderAnyModule();}});
 
 async function checkAdmin(){
   try{
