@@ -24,4 +24,4 @@ if [ "$need_seed" = "1" ]; then
   fi
 fi
 
-exec gunicorn --bind 0.0.0.0:${PORT:-3000} --workers 2 --threads 4 --timeout 120 --access-logfile - app:app
+exec gunicorn --bind 0.0.0.0:${PORT:-3000} --workers 2 --threads 4 --timeout 120 --access-logfile - ${APP_MODULE:-app:app}
