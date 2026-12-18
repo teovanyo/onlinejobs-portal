@@ -590,6 +590,63 @@ def outreach_stats():
     })
 
 
+@app.get("/api/module/<name>")
+def api_module(name):
+    if name not in ("indeed", "linkedin"):
+        return jsonify({"error": "not found"}), 404
+    conn = out_conn()
+    rows = conn.execute("SELECT * FROM contacts WHERE contact_key LIKE ? ORDER BY CASE WHEN status='sent' THEN 0 ELSE 1 END, COALESCE(sent_at, updated_at) DESC", (name + ":%",)).fetchall()
+    admin = admin_ok()
+    from collections import Counter
+    statuses = Counter()
+    roles = Counter()
+    items = []
+    for r in rows:
+        notes = {}
+        try:
+            notes = json.loads(r["notes"] or "{}")
+        except Exception:
+            pass
+        role = (notes.get("role") or notes.get("best_title") or r["contact_title"] or "").strip()
+        status = r["status"] or ""
+        statuses[status] += 1
+        roles[role or "Other"] += 1
+        email = (r["email"] or "").strip()
+        items.append({
+            "contact_key": r["contact_key"],
+            "company": r["company"] or "",
+            "contact_person": r["contact_person"] or "",
+            "contact_title": r["contact_title"] or "",
+            "role": role,
+            "domain": r["domain"] or "",
+            "email": email if admin else "",
+            "email_locked": bool(email and not admin),
+            "email_verified": bool(r["email_verified"]),
+            "status": status,
+            "sent_at": r["sent_at"] or "",
+            "location": notes.get("location") or "",
+            "url": notes.get("url") or "",
+            "source": notes.get("source") or name.title(),
+            "kind": notes.get("kind") or "",
+            "category": notes.get("category") or "",
+        })
+    today = now_iso()[:10]
+    stats = {
+        "total": len(items),
+        "verified_emails": sum(1 for x in items if x["email_verified"]),
+        "sent": statuses.get("sent", 0),
+        "sent_today": sum(1 for x in items if x["status"] == "sent" and (x.get("sent_at") or "")[:10] == today),
+        "new": statuses.get("new", 0),
+        "no_email": statuses.get("no_email", 0),
+        "unverified": statuses.get("unverified", 0),
+        "skipped": statuses.get("skipped", 0),
+        "unsubscribed": statuses.get("unsubscribed", 0),
+        "statuses": [{"status": k, "count": v} for k, v in statuses.most_common()],
+        "roles": [{"role": k, "count": v} for k, v in roles.most_common(12)],
+    }
+    return jsonify({"module": name, "admin": admin, "stats": stats, "contacts": items})
+
+
 @app.get("/unsubscribe")
 def unsubscribe():
     token = request.args.get("t") or request.args.get("token") or ""

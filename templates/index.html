@@ -89,6 +89,8 @@ tr:hover td{background:#fbfdff}
       <button data-tab="dashboard" class="active">Dashboard</button>
       <button data-tab="jobs">Jobs</button>
       <button data-tab="companies">Companies</button>
+      <button data-tab="indeed">Indeed</button>
+      <button data-tab="linkedin">LinkedIn</button>
       <button data-tab="outreach">Outreach</button>
     </nav>
   </div>
@@ -180,6 +182,41 @@ tr:hover td{background:#fbfdff}
     </div>
   </section>
 
+
+  <section id="tab-indeed" class="tab">
+    <div class="cards" id="mod-indeed-cards"></div>
+    <div class="panel" style="margin-bottom:14px"><h3 style="margin:0 0 8px;font-size:14px">Indeed roles</h3><div id="mod-indeed-roles"></div></div>
+    <div class="toolbar">
+      <input class="input search" id="mod-indeed-q" placeholder="Search Indeed company, contact, role, domain...">
+      <select id="mod-indeed-status"><option value="">All statuses</option><option>new</option><option>sent</option><option>no_email</option><option>unverified</option><option>skipped</option><option>unsubscribed</option></select>
+      <button class="btn" id="mod-indeed-search">Search</button>
+      <button class="btn secondary" id="mod-indeed-reset">Reset</button>
+    </div>
+    <div class="hint" id="mod-indeed-count"></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Company / Contact</th><th>Role</th><th>Location</th><th>Status</th><th>Email</th><th>Listing</th></tr></thead>
+      <tbody id="mod-indeed-body"><tr><td colspan="6" class="muted" style="padding:20px">Loading...</td></tr></tbody>
+    </table></div>
+    <div class="pager"><button class="btn secondary small" id="mod-indeed-prev">Prev</button><span id="mod-indeed-pageInfo"></span><button class="btn secondary small" id="mod-indeed-next">Next</button></div>
+  </section>
+
+  <section id="tab-linkedin" class="tab">
+    <div class="cards" id="mod-linkedin-cards"></div>
+    <div class="panel" style="margin-bottom:14px"><h3 style="margin:0 0 8px;font-size:14px">LinkedIn roles</h3><div id="mod-linkedin-roles"></div></div>
+    <div class="toolbar">
+      <input class="input search" id="mod-linkedin-q" placeholder="Search LinkedIn company, contact, role, domain...">
+      <select id="mod-linkedin-status"><option value="">All statuses</option><option>new</option><option>sent</option><option>no_email</option><option>unverified</option><option>skipped</option><option>unsubscribed</option></select>
+      <button class="btn" id="mod-linkedin-search">Search</button>
+      <button class="btn secondary" id="mod-linkedin-reset">Reset</button>
+    </div>
+    <div class="hint" id="mod-linkedin-count"></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Company / Contact</th><th>Role</th><th>Location</th><th>Status</th><th>Email</th><th>Listing</th></tr></thead>
+      <tbody id="mod-linkedin-body"><tr><td colspan="6" class="muted" style="padding:20px">Loading...</td></tr></tbody>
+    </table></div>
+    <div class="pager"><button class="btn secondary small" id="mod-linkedin-prev">Prev</button><span id="mod-linkedin-pageInfo"></span><button class="btn secondary small" id="mod-linkedin-next">Next</button></div>
+  </section>
+
   <section id="tab-outreach" class="tab">
     <div id="loginBox" class="login-box">
       <h3 style="margin-top:0">Admin login</h3>
@@ -225,6 +262,7 @@ tr:hover td{background:#fbfdff}
 </div>
 
 <script>
+function cap(s){return s.charAt(0).toUpperCase()+s.slice(1);}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function fmtNum(n){if(n==null)return '-';return Number(n).toLocaleString();}
 function fmtUsd(n){if(n==null)return '';return '$'+Number(n).toLocaleString();}
@@ -240,6 +278,7 @@ document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',
   if(b.dataset.tab==='dashboard') loadStats();
   if(b.dataset.tab==='jobs' && !jobsLoaded) loadJobs(1);
   if(b.dataset.tab==='companies' && !companiesLoaded) loadCompanies(1);
+  if(b.dataset.tab==='indeed' || b.dataset.tab==='linkedin') loadModule(b.dataset.tab);
   if(b.dataset.tab==='outreach') checkAdmin();
 }));
 
@@ -395,6 +434,59 @@ document.getElementById('cq').addEventListener('keydown',e=>{if(e.key==='Enter')
 document.getElementById('chigh').addEventListener('change',()=>loadCompanies(1));
 document.getElementById('cprev').addEventListener('click',()=>{if(cstate.page>1)loadCompanies(cstate.page-1);});
 document.getElementById('cnext').addEventListener('click',()=>{if(cstate.page<cstate.pages)loadCompanies(cstate.page+1);});
+
+const modState={indeed:{page:1,data:null},linkedin:{page:1,data:null}};
+async function loadModule(name){
+  try{
+    const d=await getJSON('/api/module/'+name);
+    modState[name].data=d; modState[name].page=1;
+    const s=d.stats;
+    document.getElementById('mod-'+name+'-cards').innerHTML=`
+      <div class="card"><div class="label">Total ${cap(name)} leads</div><div class="value">${fmtNum(s.total)}</div><div class="sub">${fmtNum(s.verified_emails)} verified emails</div></div>
+      <div class="card"><div class="label">Emails sent</div><div class="value">${fmtNum(s.sent)}</div><div class="sub">${fmtNum(s.sent_today)} sent today</div></div>
+      <div class="card"><div class="label">New queue</div><div class="value">${fmtNum(s.new)}</div><div class="sub">${fmtNum(s.no_email)} no email</div></div>
+      <div class="card"><div class="label">No email</div><div class="value">${fmtNum(s.no_email)}</div><div class="sub">${fmtNum(s.unverified)} unverified</div></div>
+      <div class="card"><div class="label">Unsubscribed</div><div class="value">${fmtNum(s.unsubscribed)}</div><div class="sub">${fmtNum(s.skipped)} skipped</div></div>`;
+    const max=Math.max(1,...(s.roles||[]).map(x=>x.count));
+    document.getElementById('mod-'+name+'-roles').innerHTML=(s.roles||[]).map(x=>`<div class="bar-row"><div>${esc(x.role)}</div><div class="bar"><span style="width:${Math.round(100*x.count/max)}%"></span></div><div style="text-align:right">${fmtNum(x.count)}</div></div>`).join('')||'<p class="muted">No roles yet.</p>';
+    renderModule(name);
+  }catch(e){document.getElementById('mod-'+name+'-body').innerHTML=`<tr><td colspan="6" class="muted" style="padding:20px">Error: ${esc(e.message)}</td></tr>`;}
+}
+function renderModule(name){
+  const st=modState[name]; if(!st.data)return;
+  const q=(document.getElementById('mod-'+name+'-q').value||'').trim().toLowerCase();
+  const status=document.getElementById('mod-'+name+'-status').value;
+  const list=(st.data.contacts||[]).filter(c=>{
+    if(status && c.status!==status)return false;
+    if(q && ![c.company,c.contact_person,c.role,c.domain,c.email,c.location].join(' ').toLowerCase().includes(q))return false;
+    return true;
+  });
+  const per=25, pages=Math.max(1,Math.ceil(list.length/per));
+  if(st.page>pages)st.page=pages;
+  const slice=list.slice((st.page-1)*per,st.page*per);
+  document.getElementById('mod-'+name+'-count').textContent=`${fmtNum(list.length)} leads - page ${st.page} of ${fmtNum(pages)}`;
+  document.getElementById('mod-'+name+'-pageInfo').textContent=`Page ${st.page} / ${fmtNum(pages)}`;
+  document.getElementById('mod-'+name+'-body').innerHTML=slice.map(c=>{
+    const email=c.email?`${esc(c.email)}${c.email_verified?' <span class="badge green">verified</span>':''}`:(c.email_locked?'<span class="muted">sign in to Outreach to view</span>':'<span class="muted">-</span>');
+    const badgeCls=c.status==='sent'?'green':(c.status==='new'?'blue':(c.status==='no_email'?'gray':(c.status==='unsubscribed'?'red':'amber')));
+    return `<tr>
+      <td><div class="title-cell">${esc(c.company||'Unknown')}</div><div class="meta">${esc(c.contact_person||'')}${c.domain?' - '+esc(c.domain):''}</div></td>
+      <td>${esc(c.role||c.contact_title||'-')}<div class="meta">${esc(c.category||c.kind||'')}</div></td>
+      <td>${esc(c.location||'-')}</td>
+      <td><span class="badge ${badgeCls}">${esc(c.status||'?')}</span><div class="meta">${esc(c.sent_at?fmtDateTime(c.sent_at):'')}</div></td>
+      <td>${email}</td>
+      <td>${c.url?`<a href="${esc(c.url)}" target="_blank" rel="noopener">view listing</a>`:'-'}</td>
+    </tr>`;
+  }).join('')||'<tr><td colspan="6" class="muted" style="padding:20px">No leads match these filters.</td></tr>';
+}
+['indeed','linkedin'].forEach(name=>{
+  document.getElementById('mod-'+name+'-search').addEventListener('click',()=>{modState[name].page=1;renderModule(name);});
+  document.getElementById('mod-'+name+'-q').addEventListener('keydown',e=>{if(e.key==='Enter'){modState[name].page=1;renderModule(name);}});
+  document.getElementById('mod-'+name+'-status').addEventListener('change',()=>{modState[name].page=1;renderModule(name);});
+  document.getElementById('mod-'+name+'-reset').addEventListener('click',()=>{document.getElementById('mod-'+name+'-q').value='';document.getElementById('mod-'+name+'-status').value='';modState[name].page=1;renderModule(name);});
+  document.getElementById('mod-'+name+'-prev').addEventListener('click',()=>{if(modState[name].page>1){modState[name].page--;renderModule(name);}});
+  document.getElementById('mod-'+name+'-next').addEventListener('click',()=>{const per=25;const q=(document.getElementById('mod-'+name+'-q').value||'').trim().toLowerCase();const status=document.getElementById('mod-'+name+'-status').value;const list=(modState[name].data?modState[name].data.contacts:[]).filter(c=>{if(status&&c.status!==status)return false;if(q&&![c.company,c.contact_person,c.role,c.domain,c.email,c.location].join(' ').toLowerCase().includes(q))return false;return true;});const pages=Math.max(1,Math.ceil(list.length/per));if(modState[name].page<pages){modState[name].page++;renderModule(name);}});
+});
 
 async function checkAdmin(){
   try{
