@@ -92,6 +92,11 @@ def out_conn():
         CREATE INDEX IF NOT EXISTS idx_contacts_status ON contacts(status);
         CREATE INDEX IF NOT EXISTS idx_contacts_email ON contacts(email);
         """)
+        for col in ("email_text", "email_html"):
+            try:
+                conn.execute(f"ALTER TABLE contacts ADD COLUMN {col} TEXT")
+            except Exception:
+                pass
         conn.commit()
         g.out_db = conn
     return g.out_db
@@ -512,6 +517,7 @@ def outreach_contacts():
             d["role"] = notes.get("role") or notes.get("best_title") or ""
             d["location"] = notes.get("location") or ""
             d["source"] = notes.get("source") or ("OnlineJobs.ph" if str(d.get("contact_key") or "").startswith("emp:") else "")
+            d["has_email_preview"] = bool(d.get("email_text") or d.get("email_html"))
             items.append(d)
         return jsonify({"total": total, "page": page, "per_page": per_page, "pages": (total + per_page - 1) // per_page, "items": items})
     if not admin_ok():
@@ -541,8 +547,8 @@ def outreach_mark_sent():
     if not row:
         return jsonify({"error": "contact not found"}), 404
     ts = data.get("sent_at") or now_iso()
-    conn.execute("UPDATE contacts SET status='sent', sent_at=?, resend_id=?, subject=?, error=NULL, updated_at=? WHERE contact_key=?",
-                 (ts, data.get("resend_id") or "", data.get("subject") or "", now_iso(), key))
+    conn.execute("UPDATE contacts SET status='sent', sent_at=?, resend_id=?, subject=?, email_text=COALESCE(?, email_text), email_html=COALESCE(?, email_html), error=NULL, updated_at=? WHERE contact_key=?",
+                 (ts, data.get("resend_id") or "", data.get("subject") or "", data.get("email_text"), data.get("email_html"), now_iso(), key))
     conn.execute("INSERT INTO send_log (contact_id,email,resend_id,subject,status,error,created_at) VALUES (?,?,?,?,?,?,?)",
                  (row["id"], row["email"], data.get("resend_id") or "", data.get("subject") or "", "sent", "", ts))
     conn.commit()
@@ -658,6 +664,53 @@ def api_module(name):
         "roles": [{"role": k, "count": v} for k, v in roles.most_common(12)],
     }
     return jsonify({"module": name, "admin": admin, "stats": stats, "contacts": items})
+
+
+@app.post("/api/outreach/email-preview")
+def outreach_email_preview_save():
+    if not admin_ok():
+        return jsonify({"error": "unauthorized"}), 401
+    data = request.get_json(silent=True) or {}
+    key = data.get("contact_key")
+    if not key:
+        return jsonify({"error": "contact_key required"}), 400
+    conn = out_conn()
+    row = conn.execute("SELECT id FROM contacts WHERE contact_key=?", (key,)).fetchone()
+    if not row:
+        return jsonify({"error": "contact not found"}), 404
+    conn.execute("UPDATE contacts SET subject=COALESCE(?, subject), email_text=?, email_html=?, updated_at=? WHERE contact_key=?",
+                 (data.get("subject"), data.get("email_text") or "", data.get("email_html") or "", now_iso(), key))
+    conn.commit()
+    return jsonify({"ok": True})
+
+
+@app.get("/api/outreach/email")
+def outreach_email_preview():
+    if not admin_ok():
+        return jsonify({"error": "unauthorized"}), 401
+    key = request.args.get("contact_key") or ""
+    if not key:
+        return jsonify({"error": "contact_key required"}), 400
+    row = out_conn().execute("SELECT * FROM contacts WHERE contact_key=?", (key,)).fetchone()
+    if not row:
+        return jsonify({"error": "not found"}), 404
+    notes = {}
+    try:
+        notes = json.loads(row["notes"] or "{}")
+    except Exception:
+        pass
+    return jsonify({
+        "contact_key": row["contact_key"],
+        "company": row["company"] or "",
+        "contact_person": row["contact_person"] or "",
+        "email": row["email"] or "",
+        "role": notes.get("role") or notes.get("best_title") or row["contact_title"] or "",
+        "subject": row["subject"] or "",
+        "text": row["email_text"] or "",
+        "html": row["email_html"] or "",
+        "sent_at": row["sent_at"] or "",
+        "resend_id": row["resend_id"] or "",
+    })
 
 
 @app.get("/unsubscribe")

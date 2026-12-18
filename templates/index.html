@@ -260,6 +260,12 @@ tr:hover td{background:#fbfdff}
     <div id="modalContent"></div>
   </div>
 </div>
+<div class="modal-bg" id="emailModalBg">
+  <div class="modal">
+    <button class="close" onclick="closeEmailModal()">✕</button>
+    <div id="emailModalContent"></div>
+  </div>
+</div>
 
 <script>
 function cap(s){return s.charAt(0).toUpperCase()+s.slice(1);}
@@ -398,8 +404,26 @@ async function openJob(id){
   }catch(e){document.getElementById('modalContent').innerHTML='<p>Could not load job: '+esc(e.message)+'</p>';}
 }
 function closeModal(){document.getElementById('modalBg').classList.remove('open');}
+async function openEmail(key){
+  document.getElementById('emailModalBg').classList.add('open');
+  document.getElementById('emailModalContent').innerHTML='<p class="muted">Loading email preview...</p>';
+  try{
+    const d=await getJSON('/api/outreach/email?contact_key='+encodeURIComponent(key));
+    document.getElementById('emailModalContent').innerHTML=`
+      <h2 style="margin:0 0 8px;font-size:18px">${esc(d.subject||'Email preview')}</h2>
+      <div class="kv"><span>To: <b>${esc(d.email||'-')}</b></span><span>Company: ${esc(d.company||'-')}</span><span>Contact: ${esc(d.contact_person||'-')}</span></div>
+      <div class="kv"><span>Role: ${esc(d.role||'-')}</span><span>Sent: ${esc(d.sent_at?fmtDateTime(d.sent_at):'-')}</span></div>
+      <div style="border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:10px;background:#fff">
+        <iframe sandbox="allow-popups allow-popups-to-escape-sandbox" style="width:100%;height:520px;border:0" srcdoc="${esc(d.html||(''+ (d.text||'')))}"></iframe>
+      </div>
+      <details style="margin-top:10px"><summary class="meta">Plain text version</summary><pre style="white-space:pre-wrap">${esc(d.text||'')}</pre></details>
+    `;
+  }catch(e){document.getElementById('emailModalContent').innerHTML='<p>Could not load email preview: '+esc(e.message)+'</p>';}
+}
+function closeEmailModal(){document.getElementById('emailModalBg').classList.remove('open');}
 document.getElementById('modalBg').addEventListener('click',e=>{if(e.target.id==='modalBg')closeModal();});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+document.getElementById('emailModalBg').addEventListener('click',e=>{if(e.target.id==='emailModalBg')closeEmailModal();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();closeEmailModal();}});
 
 document.getElementById('fsearch').addEventListener('click',()=>{filters={};loadJobs(1);});
 document.getElementById('freset').addEventListener('click',()=>{
@@ -529,7 +553,7 @@ async function loadOutreach(page){
         <td>${esc(c.email||'-')}${c.email_verified?' <span class="badge green">verified</span>':''}</td>
         <td>${c.max_monthly_usd?fmtUsd(c.max_monthly_usd):'-'}</td>
         <td><span class="badge ${c.status==='sent'?'green':(c.status==='unsubscribed'||c.status==='suppressed'?'red':'blue')}">${esc(c.status)}</span></td>
-        <td>${esc(c.sent_at?fmtDateTime(c.sent_at):'-')}</td>
+        <td>${esc(c.sent_at?fmtDateTime(c.sent_at):'-')}${c.has_email_preview?` <a href="#" onclick="openEmail(this.dataset.k);return false;" data-k="${esc(c.contact_key)}">preview</a>`:''}</td>
         <td>${c.job_url?`<a href="${esc(c.job_url)}" target="_blank" rel="noopener">view post</a>`:'<span class="muted">-</span>'}</td>
         <td class="meta">${esc(jobs.slice(0,2).join(' · '))}${jobs.length>2?' +'+(jobs.length-2):''}</td>
       </tr>`;
