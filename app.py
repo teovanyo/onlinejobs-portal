@@ -611,7 +611,7 @@ def outreach_stats():
 
 @app.get("/api/module/<name>")
 def api_module(name):
-    if name not in ("indeed", "linkedin", "freelance", "facebook", "reddit", "xthreads", "reviews", "careers"):
+    if name not in ("indeed", "linkedin", "freelance", "facebook", "reddit", "xthreads", "reviews", "careers", "funded"):
         return jsonify({"error": "not found"}), 404
     conn = out_conn()
     rows = conn.execute("SELECT * FROM contacts WHERE contact_key LIKE ? ORDER BY CASE WHEN status='sent' THEN 0 ELSE 1 END, COALESCE(sent_at, updated_at) DESC", (name + ":%",)).fetchall()

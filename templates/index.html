@@ -228,6 +228,7 @@ tr:hover td{background:#fbfdff}
       <button class="btn secondary" data-mod="xthreads">X and Threads</button>
       <button class="btn secondary" data-mod="reviews">Reviews</button>
       <button class="btn secondary" data-mod="careers">Careers</button>
+      <button class="btn secondary" data-mod="funded">Funded Startups</button>
     </div>
     <div class="cards" id="gmod-cards"></div>
     <div class="panel" style="margin-bottom:14px"><h3 style="margin:0 0 8px;font-size:14px" id="gmod-title">Select a module</h3><div id="gmod-roles"></div></div>
@@ -545,7 +546,7 @@ let gmodName=null, gmodData=null, gmodPage=1, gmodPer=25;
 async function loadAnyModule(name){
   gmodName=name; gmodPage=1;
   document.querySelectorAll('#moduleButtons button').forEach(b=>b.classList.toggle('primary', b.dataset.mod===name));
-  document.getElementById('gmod-title').textContent=({indeed:'Indeed',linkedin:'LinkedIn',freelance:'Freelancer (Upwork, Freelancer.com, PeoplePerHour, Guru)',facebook:'Facebook hiring posts',reddit:'Reddit hiring posts',xthreads:'X and Threads',reviews:'Competitor reviews',careers:'Company career pages'})[name]||name;
+  document.getElementById('gmod-title').textContent=({indeed:'Indeed',linkedin:'LinkedIn',freelance:'Freelancer (Upwork, Freelancer.com, PeoplePerHour, Guru)',facebook:'Facebook hiring posts',reddit:'Reddit hiring posts',xthreads:'X and Threads',reviews:'Competitor reviews',careers:'Company career pages',funded:'Newly funded startups'})[name]||name;
   try{
     const d=await getJSON('/api/module/'+name); gmodData=d;
     const s=d.stats;
