@@ -87,7 +87,11 @@ def out_conn():
           email TEXT PRIMARY KEY,
           reason TEXT,
           contact_id INTEGER,
-          created_at TEXT
+          created_at TEXT,
+          domain TEXT,
+          company TEXT,
+          company_norm TEXT,
+          source TEXT
         );
         CREATE INDEX IF NOT EXISTS idx_contacts_status ON contacts(status);
         CREATE INDEX IF NOT EXISTS idx_contacts_email ON contacts(email);
@@ -97,6 +101,13 @@ def out_conn():
                 conn.execute(f"ALTER TABLE contacts ADD COLUMN {col} TEXT")
             except Exception:
                 pass
+        for col in ("domain", "company", "company_norm", "source"):
+            try:
+                conn.execute(f"ALTER TABLE suppressions ADD COLUMN {col} TEXT")
+            except Exception:
+                pass
+        conn.commit()
+        backfill_suppressions(conn)
         conn.commit()
         g.out_db = conn
     return g.out_db
@@ -115,6 +126,136 @@ def close_dbs(exc):
 
 def now_iso():
     return datetime.now(timezone.utc).isoformat()
+
+
+FREE_EMAIL_DOMAINS = {"gmail.com", "googlemail.com", "yahoo.com", "hotmail.com", "outlook.com", "icloud.com", "proton.me", "protonmail.com", "aol.com", "live.com", "msn.com"}
+
+
+def norm_domain(value):
+    d = (value or "").strip().lower()
+    if "@" in d:
+        d = d.split("@")[-1]
+    d = re.sub(r"^[a-z]+://", "", d)
+    if d.startswith("www."):
+        d = d[4:]
+    d = d.split("/")[0].split(":")[0].strip(".")
+    return d if "." in d and " " not in d else ""
+
+
+def norm_company(value):
+    v = re.sub(r"[^a-z0-9]+", "", (value or "").lower())
+    for suf in ("llc", "inc", "corp", "ltd", "limited", "co", "company", "plc"):
+        if v.endswith(suf) and len(v) > len(suf) + 2:
+            v = v[:-len(suf)]
+    return v
+
+
+def load_suppressions(conn):
+    rows = [dict(r) for r in conn.execute("SELECT email, domain, company, company_norm, reason, source, contact_id, created_at FROM suppressions ORDER BY created_at DESC").fetchall()]
+    emails, domains, companies = set(), set(), set()
+    for r in rows:
+        em = (r.get("email") or "").strip().lower()
+        if em:
+            emails.add(em)
+        dom = norm_domain(r.get("domain") or "")
+        if not dom and em and "@" in em:
+            dom = norm_domain(em.split("@")[-1])
+        if dom and dom not in FREE_EMAIL_DOMAINS:
+            domains.add(dom)
+        cn = r.get("company_norm") or norm_company(r.get("company") or "")
+        if cn:
+            companies.add(cn)
+    return rows, emails, domains, companies
+
+
+def contact_is_suppressed(conn, email="", domain="", company=""):
+    _, emails, domains, companies = load_suppressions(conn)
+    em = (email or "").strip().lower()
+    dom = norm_domain(domain or (em.split("@")[-1] if "@" in em else ""))
+    cn = norm_company(company or "")
+    return bool((em and em in emails) or (dom and dom not in FREE_EMAIL_DOMAINS and dom in domains) or (cn and cn in companies))
+
+
+def add_suppression(conn, email="", domain="", company="", reason="do not contact", contact_id=None, source="dashboard"):
+    now = now_iso()
+    email = (email or "").strip().lower()
+    if not contact_id and email:
+        c0 = conn.execute("SELECT id FROM contacts WHERE lower(email)=?", (email,)).fetchone()
+        if c0:
+            contact_id = c0["id"]
+    if contact_id and (not email or not domain or not company):
+        c = conn.execute("SELECT email, domain, company FROM contacts WHERE id=?", (contact_id,)).fetchone()
+        if c:
+            email = email or (c["email"] or "").strip().lower()
+            domain = domain or c["domain"] or ""
+            company = company or c["company"] or ""
+    if not domain and email and "@" in email:
+        domain = email.split("@")[-1]
+    dom = norm_domain(domain or "")
+    if dom in FREE_EMAIL_DOMAINS:
+        dom = ""
+    company = (company or "").strip()
+    cn = norm_company(company)
+    if email:
+        row = conn.execute("SELECT rowid FROM suppressions WHERE email=?", (email,)).fetchone()
+        if row:
+            conn.execute("""UPDATE suppressions SET reason=COALESCE(NULLIF(?,''),reason), contact_id=COALESCE(?,contact_id),
+                domain=COALESCE(NULLIF(?,''),domain), company=COALESCE(NULLIF(?,''),company),
+                company_norm=COALESCE(NULLIF(?,''),company_norm), source=COALESCE(NULLIF(?,''),source) WHERE email=?""",
+                (reason, contact_id, dom, company, cn, source, email))
+        else:
+            conn.execute("INSERT INTO suppressions (email,reason,contact_id,created_at,domain,company,company_norm,source) VALUES (?,?,?,?,?,?,?,?)",
+                         (email, reason, contact_id, now, dom, company, cn, source))
+    elif dom or cn:
+        row = None
+        if dom:
+            row = conn.execute("SELECT rowid FROM suppressions WHERE email IS NULL AND domain=?", (dom,)).fetchone()
+        if not row and cn:
+            row = conn.execute("SELECT rowid FROM suppressions WHERE email IS NULL AND company_norm=? AND (domain IS NULL OR domain='')", (cn,)).fetchone()
+        if row:
+            conn.execute("""UPDATE suppressions SET reason=COALESCE(NULLIF(?,''),reason), contact_id=COALESCE(?,contact_id),
+                domain=COALESCE(NULLIF(?,''),domain), company=COALESCE(NULLIF(?,''),company),
+                company_norm=COALESCE(NULLIF(?,''),company_norm), source=COALESCE(NULLIF(?,''),source) WHERE rowid=?""",
+                (reason, contact_id, dom, company, cn, source, row["rowid"]))
+        else:
+            conn.execute("INSERT INTO suppressions (email,reason,contact_id,created_at,domain,company,company_norm,source) VALUES (NULL,?,?,?,?,?,?,?)",
+                         (reason, contact_id, now, dom, company, cn, source))
+    return dom, cn
+
+
+def backfill_suppressions(conn):
+    rows = conn.execute("""SELECT s.email, s.contact_id, s.domain AS sdomain, s.company AS scompany, s.company_norm AS scn, s.source,
+        c.domain AS cdomain, c.company AS ccompany
+        FROM suppressions s LEFT JOIN contacts c ON c.id=s.contact_id
+        WHERE s.domain IS NULL OR s.company IS NULL OR s.company_norm IS NULL OR s.source IS NULL""").fetchall()
+    for r in rows:
+        email = (r["email"] or "").strip().lower()
+        dom = norm_domain(r["sdomain"] or r["cdomain"] or (email.split("@")[-1] if "@" in email else ""))
+        if dom in FREE_EMAIL_DOMAINS:
+            dom = ""
+        company = r["scompany"] or r["ccompany"] or ""
+        cn = r["scn"] or norm_company(company)
+        conn.execute("UPDATE suppressions SET domain=COALESCE(domain,?), company=COALESCE(company,?), company_norm=COALESCE(company_norm,?), source=COALESCE(source,?) WHERE email IS ? AND contact_id IS ?",
+                     (dom, company, cn, r["source"] or "legacy", email if email else None, r["contact_id"]))
+
+
+def mark_company_contacts_suppressed(conn, email="", domain="", company="", keep_status=None, error="do-not-contact suppression"):
+    _, emails, domains, companies = load_suppressions(conn)
+    em = (email or "").strip().lower()
+    dom = norm_domain(domain or (em.split("@")[-1] if "@" in em else ""))
+    cn = norm_company(company or "")
+    changed = 0
+    for c in conn.execute("SELECT id, email, domain, company, status FROM contacts").fetchall():
+        cem = (c["email"] or "").strip().lower()
+        cdom = norm_domain(c["domain"] or (cem.split("@")[-1] if "@" in cem else ""))
+        ccn = norm_company(c["company"] or "")
+        hit = bool((em and cem == em) or (dom and dom not in FREE_EMAIL_DOMAINS and cdom == dom) or (cn and ccn == cn))
+        if hit:
+            new_status = keep_status if (keep_status and cem == em) else "suppressed"
+            if new_status != (c["status"] or ""):
+                conn.execute("UPDATE contacts SET status=?, error=?, updated_at=? WHERE id=?", (new_status, error, now_iso(), c["id"]))
+                changed += 1
+    return changed
 
 
 def admin_ok():
@@ -437,8 +578,8 @@ def upsert_contact(conn, c):
     row = conn.execute("SELECT * FROM contacts WHERE contact_key=?", (key,)).fetchone()
     email = (c.get("email") or "").strip().lower()
     suppressed = None
-    if email:
-        suppressed = conn.execute("SELECT 1 FROM suppressions WHERE email=?", (email,)).fetchone()
+    if contact_is_suppressed(conn, email, c.get("domain") or "", c.get("company") or ""):
+        suppressed = True
     fields = {
         "employer_id": c.get("employer_id"),
         "company": c.get("company") or "",
@@ -469,7 +610,7 @@ def upsert_contact(conn, c):
         token = row["unsubscribe_token"]
     else:
         token = secrets.token_urlsafe(24)
-        status = c.get("status") or ("suppressed" if suppressed else "new")
+        status = "suppressed" if suppressed else (c.get("status") or "new")
         cur = conn.execute("""
             INSERT INTO contacts (contact_key, employer_id, company, contact_person, contact_title, domain, email,
               email_verified, email_source, job_ids, job_titles, max_monthly_usd, hours_per_week, employment_type,
@@ -570,9 +711,12 @@ def outreach_mark_status():
         return jsonify({"error": "contact not found"}), 404
     conn.execute("UPDATE contacts SET status=?, error=?, updated_at=? WHERE contact_key=?",
                  (status, data.get("error") or "", now_iso(), key))
-    if status in ("bounced", "complaint"):
-        conn.execute("INSERT OR IGNORE INTO suppressions (email,reason,contact_id,created_at) VALUES (?,?,?,?)",
-                     (row["email"], status, row["id"], now_iso()))
+    if status == "bounced":
+        add_suppression(conn, email=row["email"], reason=status, contact_id=row["id"], source="resend_bounce")
+        mark_company_contacts_suppressed(conn, email=row["email"], domain=row["domain"] or "", company=row["company"] or "", error="suppressed after bounce")
+    if status == "complaint":
+        add_suppression(conn, email=row["email"], domain=row["domain"] or "", company=row["company"] or "", reason=status, contact_id=row["id"], source="resend_complaint")
+        mark_company_contacts_suppressed(conn, email=row["email"], domain=row["domain"] or "", company=row["company"] or "", error="suppressed after complaint")
     if data.get("resend_id"):
         conn.execute("INSERT INTO send_log (contact_id,email,resend_id,subject,status,error,created_at) VALUES (?,?,?,?,?,?,?)",
                      (row["id"], row["email"], data.get("resend_id"), data.get("subject") or "", status, data.get("error") or "", now_iso()))
@@ -580,13 +724,37 @@ def outreach_mark_status():
     return jsonify({"ok": True})
 
 
-@app.get("/api/outreach/suppressions")
+@app.route("/api/outreach/suppressions", methods=["GET", "POST"])
 def outreach_suppressions():
     if not admin_ok():
         return jsonify({"error": "unauthorized"}), 401
     conn = out_conn()
-    rows = conn.execute("SELECT email, reason, contact_id, created_at FROM suppressions ORDER BY created_at DESC").fetchall()
-    return jsonify({"items": [dict(r) for r in rows], "count": len(rows)})
+    if request.method == "POST":
+        data = request.get_json(silent=True) or {}
+        email = (data.get("email") or "").strip().lower()
+        domain = (data.get("domain") or "").strip()
+        company = (data.get("company") or "").strip()
+        reason = (data.get("reason") or "do not contact request").strip()
+        contact_id = None
+        key = data.get("contact_key")
+        if key:
+            row = conn.execute("SELECT id, email, domain, company FROM contacts WHERE contact_key=?", (key,)).fetchone()
+            if not row:
+                return jsonify({"error": "contact not found"}), 404
+            contact_id = row["id"]
+            email = email or (row["email"] or "").strip().lower()
+            domain = domain or row["domain"] or ""
+            company = company or row["company"] or ""
+        if email and "@" not in email:
+            return jsonify({"error": "valid email required"}), 400
+        if not email and not domain and not company:
+            return jsonify({"error": "email, domain, company, or contact_key required"}), 400
+        dom, cn = add_suppression(conn, email=email, domain=domain, company=company, reason=reason, contact_id=contact_id, source=data.get("source") or "dashboard")
+        changed = mark_company_contacts_suppressed(conn, email=email, domain=domain, company=company, error=reason)
+        conn.commit()
+        return jsonify({"ok": True, "email": email, "domain": dom, "company": company, "company_norm": cn, "updated_contacts": changed})
+    rows, _, _, _ = load_suppressions(conn)
+    return jsonify({"items": rows, "count": len(rows)})
 
 
 @app.get("/api/outreach/stats")
@@ -722,8 +890,8 @@ def unsubscribe():
     row = conn.execute("SELECT * FROM contacts WHERE unsubscribe_token=?", (token,)).fetchone()
     if not row:
         return render_template("unsubscribe.html", ok=False, message="This unsubscribe link is not valid."), 404
-    conn.execute("INSERT OR IGNORE INTO suppressions (email,reason,contact_id,created_at) VALUES (?,?,?,?)",
-                 (row["email"], "unsubscribe", row["id"], now_iso()))
+    add_suppression(conn, email=row["email"], domain=row["domain"] or "", company=row["company"] or "", reason="unsubscribe request", contact_id=row["id"], source="unsubscribe_link")
+    mark_company_contacts_suppressed(conn, email=row["email"], domain=row["domain"] or "", company=row["company"] or "", keep_status="unsubscribed", error="company do-not-contact suppression")
     conn.execute("UPDATE contacts SET status='unsubscribed', updated_at=? WHERE id=?", (now_iso(), row["id"]))
     conn.commit()
     return render_template("unsubscribe.html", ok=True, email=row["email"],

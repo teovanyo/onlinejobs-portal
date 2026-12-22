@@ -263,10 +263,21 @@ tr:hover td{background:#fbfdff}
         <button class="btn" id="osearch">Filter</button>
         <button class="btn secondary" id="ologout">Sign out</button>
       </div>
+      <div class="panel" style="margin-bottom:14px">
+        <h3 style="margin:0 0 8px;font-size:14px">Do-not-contact suppression list</h3>
+        <p class="hint" style="margin:0 0 10px">Suppressed emails and company domains are never contacted again by any outreach module. Add an email, domain, or company here when someone asks not to be contacted.</p>
+        <div class="toolbar" style="margin-bottom:8px">
+          <input class="input search" id="supTarget" placeholder="Email, domain, or company name...">
+          <input class="input" id="supReason" placeholder="Reason (optional)" style="width:220px">
+          <button class="btn" id="supAdd">Add suppression</button>
+          <span class="hint" id="supMsg" style="margin:0"></span>
+        </div>
+        <div id="suppList" class="meta" style="font-size:12.5px;line-height:1.8">Loading...</div>
+      </div>
       <div class="hint" id="outreachCount"></div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Company</th><th>Contact</th><th>Email</th><th>Max $/mo</th><th>Status</th><th>Sent</th><th>Jobs</th></tr></thead>
+          <thead><tr><th>Company</th><th>Contact</th><th>Email</th><th>Max $/mo</th><th>Status</th><th>Sent</th><th>Jobs</th><th>Action</th></tr></thead>
           <tbody id="outreachBody"></tbody>
         </table>
       </div>
@@ -612,9 +623,52 @@ document.getElementById('loginBtn').addEventListener('click',async()=>{
 document.getElementById('adminPw').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('loginBtn').click();});
 document.getElementById('ologout').addEventListener('click',async()=>{await fetch('/api/admin/logout',{method:'POST'});checkAdmin();});
 
+async function loadSuppressions(){
+  try{
+    const d=await getJSON('/api/outreach/suppressions');
+    const items=d.items||[];
+    document.getElementById('suppList').innerHTML=items.length?items.map(r=>{
+      const targets=[r.email?'email: '+esc(r.email):'',r.domain?'domain: '+esc(r.domain):'',r.company?'company: '+esc(r.company):''].filter(Boolean).join(' · ');
+      return `<div style="padding:5px 0;border-bottom:1px solid #eef2f7"><b>${targets||'suppressed'}</b> · ${esc(r.reason||'do not contact')} · ${esc(r.source||'manual')} · ${esc(r.created_at?fmtDateTime(r.created_at):'')}</div>`;
+    }).join(''):'<span class="muted">No suppressions yet.</span>';
+  }catch(e){document.getElementById('suppList').textContent='Could not load suppression list: '+e.message;}
+}
+async function addSuppression(target,reason,contact_key){
+  const body={reason:reason||'do not contact request',source:'dashboard'};
+  if(contact_key) body.contact_key=contact_key;
+  else {
+    target=(target||'').trim();
+    if(!target) throw new Error('Enter an email, domain, or company name');
+    if(target.includes('@')) body.email=target;
+    else if(target.includes('.')&&!target.includes(' ')) body.domain=target;
+    else body.company=target;
+  }
+  return getJSON('/api/outreach/suppressions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+}
+async function suppressContact(key){
+  const reason=prompt('Reason for suppression (optional):','do not contact request');
+  if(reason===null) return;
+  try{
+    const r=await addSuppression('',reason,key);
+    document.getElementById('supMsg').textContent='Suppressed '+[r.email,r.domain,r.company].filter(Boolean).join(', ')+' ('+r.updated_contacts+' contacts updated)';
+    await loadOutreach(ostate.page);
+  }catch(e){alert('Could not suppress: '+e.message);}
+}
+document.getElementById('supAdd').addEventListener('click',async()=>{
+  const msg=document.getElementById('supMsg');
+  msg.textContent='Saving...';
+  try{
+    const r=await addSuppression(document.getElementById('supTarget').value,document.getElementById('supReason')?document.getElementById('supReason').value:'');
+    msg.textContent='Suppressed '+[r.email,r.domain,r.company].filter(Boolean).join(', ')+' ('+r.updated_contacts+' contacts updated)';
+    document.getElementById('supTarget').value='';document.getElementById('supReason').value='';
+    await loadOutreach(ostate.page);
+  }catch(e){msg.textContent='Error: '+e.message;}
+});
+document.getElementById('supTarget').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('supAdd').click();});
 async function loadOutreach(page){
   ostate.page=page||1;
   try{
+    await loadSuppressions();
     const s=await getJSON('/api/outreach/stats');
     document.getElementById('outreachCards').innerHTML=`
       <div class="card"><div class="label">Contacts</div><div class="value">${fmtNum(s.contacts)}</div></div>
@@ -640,6 +694,7 @@ async function loadOutreach(page){
         <td>${esc(c.sent_at?fmtDateTime(c.sent_at):'-')}${c.has_email_preview?` <a href="#" onclick="openEmail(this.dataset.k);return false;" data-k="${esc(c.contact_key)}">preview</a>`:''}</td>
         <td>${c.job_url?`<a href="${esc(c.job_url)}" target="_blank" rel="noopener">view post</a>`:'<span class="muted">-</span>'}</td>
         <td class="meta">${esc(jobs.slice(0,2).join(' · '))}${jobs.length>2?' +'+(jobs.length-2):''}</td>
+        <td><button class="btn secondary small" onclick="suppressContact(this.dataset.k)" data-k="${esc(c.contact_key)}">Suppress</button></td>
       </tr>`;
     }).join('')||'<tr><td colspan="8" class="muted" style="padding:20px">No contacts yet.</td></tr>';
   }catch(e){console.error(e);}
