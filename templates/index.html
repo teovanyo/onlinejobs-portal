@@ -91,6 +91,7 @@ tr:hover td{background:#fbfdff}
       <button data-tab="companies">Companies</button>
       <button data-tab="indeed">Indeed</button>
       <button data-tab="linkedin">LinkedIn</button>
+      <button data-tab="modules" data-mod="funded">Funded Startups</button>
       <button data-tab="modules">Modules</button>
       <button data-tab="outreach">Outreach</button>
     </nav>
@@ -314,7 +315,7 @@ document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',
   if(b.dataset.tab==='jobs' && !jobsLoaded) loadJobs(1);
   if(b.dataset.tab==='companies' && !companiesLoaded) loadCompanies(1);
   if(b.dataset.tab==='indeed' || b.dataset.tab==='linkedin') loadModule(b.dataset.tab);
-  if(b.dataset.tab==='modules') loadAnyModule(gmodName||'indeed');
+  if(b.dataset.tab==='modules') loadAnyModule(b.dataset.mod||gmodName||'indeed');
   if(b.dataset.tab==='outreach') checkAdmin();
 }));
 
