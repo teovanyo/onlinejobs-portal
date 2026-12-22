@@ -696,6 +696,29 @@ def outreach_mark_sent():
     return jsonify({"ok": True})
 
 
+@app.post("/api/outreach/update-notes")
+def outreach_update_notes():
+    if not admin_ok():
+        return jsonify({"error": "unauthorized"}), 401
+    data = request.get_json(silent=True) or {}
+    key = data.get("contact_key")
+    patch = data.get("notes")
+    if not key or not isinstance(patch, dict):
+        return jsonify({"error": "contact_key and notes object required"}), 400
+    conn = out_conn()
+    row = conn.execute("SELECT id, notes FROM contacts WHERE contact_key=?", (key,)).fetchone()
+    if not row:
+        return jsonify({"error": "contact not found"}), 404
+    try:
+        notes = json.loads(row["notes"] or "{}")
+    except Exception:
+        notes = {}
+    notes.update(patch)
+    conn.execute("UPDATE contacts SET notes=? WHERE id=?", (json.dumps(notes, ensure_ascii=False), row["id"]))
+    conn.commit()
+    return jsonify({"ok": True, "contact_key": key, "notes": notes})
+
+
 @app.post("/api/outreach/mark-status")
 def outreach_mark_status():
     if not admin_ok():
